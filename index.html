@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Safe Island - Classroom Writing Game</title>
+    <style>
+        /* CSS reset & base variables */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        :root {
+            --font-primary: 'Comic Sans MS', 'Chalkboard SE', 'Segoe UI', sans-serif;
+            --color-bg-overlay: rgba(0, 0, 0, 0.5);
+            --color-wood: #8B4513;
+            --color-gold: #FFD700;
+            --color-text-light: #FFFFFF;
+            --color-danger: #e74c3c;
+            --color-success: #2ecc71;
+            --color-blue: #3498db;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: var(--font-primary);
+            background-color: #0b2545;
+            color: var(--color-text-light);
+        }
+
+        /* Utility classes for animations */
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Main Game Wrapper - Strict height fit to prevent scrolling */
+        .game-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            transition: background-image 0.5s ease;
+            overflow: hidden;
+        }
+
+        /* Top Bar styling */
+        .top-bar {
+            position: relative;
+            height: 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 30px;
+            z-index: 100;
+            pointer-events: none;
+            flex-shrink: 0;
+        }
+        .top-bar * {
+            pointer-events: auto;
+        }
+
+        /* Fullscreen button positioning and style */
+        .fullscreen-btn {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid white;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transition: all 0.2s ease;
+        }
+        .fullscreen-btn:hover {
+            transform: scale(1.1);
+            background: rgba(0, 0, 0, 0.8);
+        }
+        .fullscreen-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: white;
+        }
+
+        .set-counter {
+            background: rgba(139, 69, 19, 0.95);
+            border: 3px solid var(--color-gold);
+            padding: 6px 20px;
+            border-radius: 10px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+        }
+
+        /* Screen containers */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            background-color: var(--color-bg-overlay);
+            overflow: hidden;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* SCREEN 1: MAIN MENU & HOW TO PLAY (Strictly designed to fit in 100vh) */
+        #menu-screen {
+            justify-content: space-between;
+            padding-top: 50px;
+            padding-bottom: 20px;
+        }
+
+        .title-container {
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        .game-title {
+            font-size: 4.8rem;
+            font-weight: 900;
+            color: #FFD700;
+            text-shadow: 5px 5px 0px #8B4513, 8px 8px 15px rgba(0,0,0,0.7);
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            animation: bounce 2s infinite alternate;
+        }
+
+        @keyframes bounce {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-8px); }
+        }
+
+        /* General button styles */
+        .btn {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+            border: 4px solid #fff;
+            padding: 12px 45px;
+            font-size: 2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.4), inset 0 2px 4px rgba(255,255,255,0.5);
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            outline: none;
+            flex-shrink: 0;
+        }
+        .btn:hover {
+            transform: scale(1.06) translateY(-3px);
+            box-shadow: 0 12px 20px rgba(0,0,0,0.5), inset 0 2px 4px rgba(255,255,255,0.5);
+            background: linear-gradient(135deg, #f1c40f, #f39c12);
+        }
+        .btn:active {
+            transform: scale(0.98) translateY(2px);
+        }
+
+        /* How to Play Card - Maximum height safety constraints */
+        .how-to-play-card {
+            background: rgba(255, 255, 255, 0.98);
+            color: #2c3e50;
+            border: 6px solid #8B4513;
+            border-radius: 20px;
+            width: 95%;
+            max-width: 1200px;
+            padding: 15px 25px;
+            box-shadow: 0 12px 25px rgba(0,0,0,0.5);
+            max-height: 58vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .how-to-play-card h2 {
+            text-align: center;
+            font-size: 2.2rem;
+            color: #8B4513;
+            margin-bottom: 12px;
+            border-bottom: 4px dashed #8B4513;
+            padding-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .instruction-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 25px;
+            align-items: center;
+        }
+
+        .rules-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            font-size: 1.35rem;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        .rules-list li {
+            list-style: none;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .rules-list li::before {
+            content: "🌴";
+            font-size: 1.5rem;
+        }
+
+        .point-effects {
+            background: #fcf3cf;
+            border-radius: 14px;
+            padding: 12px;
+            border: 3px solid #f39c12;
+        }
+
+        .point-effects-title {
+            font-size: 1.3rem;
+            color: #d35400;
+            text-align: center;
+            font-weight: 900;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        /* Effects Grid with high quality visible Gif loaders */
+        .effects-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .effect-card {
+            background: white;
+            border: 2px solid #e67e22;
+            border-radius: 10px;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+        }
+
+        .effect-gif-preview {
+            width: 55px;
+            height: 55px;
+            object-fit: contain;
+            margin-bottom: 4px;
+            border-radius: 6px;
+            background: #fafafa;
+        }
+
+        .effect-card-title {
+            font-size: 0.95rem;
+            font-weight: 900;
+            color: #2c3e50;
+        }
+
+        .effect-card-desc {
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #7f8c8d;
+        }
+
+        .honest-banner {
+            margin-top: 15px;
+            background: #e74c3c;
+            color: white;
+            text-align: center;
+            font-size: 1.8rem;
+            font-weight: 900;
+            padding: 8px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            animation: pulse 1.5s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.02); }
+        }
+
+        /* SCREEN 2: GAME SCREEN / SENTENCE SELECTION */
+        #game-screen {
+            justify-content: flex-start;
+            padding-top: 60px; /* Stay clear of absolute header bar */
+            padding-bottom: 10px;
+        }
+
+        /* Maximized Screen Space: Grid fills vertical height without any overlaps or scrolls */
+        .islands-container {
+            width: 100%;
+            max-width: 1450px;
+            height: calc(100vh - 140px); /* Fill most of the vertical viewport space */
+            display: flex;
+            flex-direction: column;
+            justify-content: space-evenly; /* Evenly distribute empty vertical gaps to maximize space */
+            align-items: center;
+            padding: 10px 0;
+        }
+
+        .island-row {
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.75);
+            border: 4px solid var(--color-gold);
+            border-radius: 24px;
+            padding: 15px 50px;
+            cursor: pointer;
+            transition: all 0.25s ease-out;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.55);
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            max-width: 1300px;
+            height: 22vh; /* Use Viewport height to dynamically maximize row heights */
+            min-height: 130px;
+            max-height: 200px; /* Safe upper limit to prevent overstretching on giant screens */
+            flex-shrink: 0;
+        }
+
+        .island-row:hover {
+            transform: scale(1.015);
+            background: rgba(139, 69, 19, 0.9);
+            border-color: #fff;
+        }
+
+        /* Revealed / Clicked state */
+        .island-row.revealed-row {
+            background: rgba(44, 62, 80, 0.85);
+            border-color: #bdc3c7;
+            cursor: default;
+        }
+        .island-row.revealed-row:hover {
+            transform: none;
+            background: rgba(44, 62, 80, 0.85);
+            border-color: #bdc3c7;
+        }
+
+        /* Scaled to match the enlarged box heights */
+        .island-img-wrapper {
+            flex-shrink: 0;
+            width: 170px;
+            height: 130px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 45px;
+            position: relative;
+        }
+
+        .island-img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0px 8px 8px rgba(0,0,0,0.5));
+            transition: transform 0.2s ease;
+        }
+
+        .island-row:hover .island-img {
+            transform: scale(1.08) rotate(1deg);
+        }
+
+        .sentence-display {
+            font-size: 3.6rem; /* Enlarge words for excellent readability from the back of the classroom */
+            font-weight: bold;
+            color: #FFFFFF;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 5px rgba(0,0,0,0.9);
+            line-height: 1.2;
+            word-break: break-word;
+            flex-grow: 1;
+        }
+
+        /* High Visibility Persistent Badge displayed right next to the sentence */
+        .mini-outcome-badge {
+            display: none; /* Controlled via JS */
+            align-items: center;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 8px 24px;
+            border-radius: 14px;
+            border: 4px solid white;
+            font-size: 2rem;
+            font-weight: bold;
+            flex-shrink: 0;
+            margin-left: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.2) forwards;
+        }
+
+        .island-row.revealed-row .mini-outcome-badge {
+            display: flex;
+        }
+
+        .mini-outcome-gif {
+            width: 50px;
+            height: 50px;
+            object-fit: contain;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0); }
+            to { transform: scale(1); }
+        }
+
+        /* Controls Area */
+        .controls-area {
+            height: 60px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .next-btn {
+            background: linear-gradient(135deg, #1abc9c, #16a085);
+            padding: 10px 45px;
+            font-size: 1.8rem;
+        }
+        .next-btn:hover {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        }
+
+        /* SCREEN 3: REVEAL OVERLAY SYSTEM - Fitted to prevent overflow */
+        #reveal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.94);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            z-index: 200;
+        }
+
+        #reveal-overlay.active {
+            display: flex;
+        }
+
+        .reveal-stage {
+            position: relative;
+            width: 100%;
+            max-width: 1100px;
+            height: 80vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Enlarge island copy positioning */
+        .enlarged-island {
+            width: 400px;
+            height: 340px;
+            object-fit: contain;
+            filter: drop-shadow(0px 15px 15px rgba(0,0,0,0.7));
+            animation: zoomAndSpin 0.9s cubic-bezier(0.175, 0.885, 0.32, 1.2) forwards;
+            position: absolute;
+        }
+
+        @keyframes zoomAndSpin {
+            0% { transform: scale(0.2) rotate(-25deg); opacity: 0; }
+            50% { transform: scale(1.1) rotate(5deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        /* Dynamic graphics overlays */
+        .result-graphic-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 210;
+            pointer-events: none;
+            width: 100%;
+        }
+
+        .result-graphic-container.show {
+            animation: popInResult 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.15) 0.9s forwards;
+        }
+
+        @keyframes popInResult {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .result-gif {
+            object-fit: contain;
+            display: block;
+            max-height: 48vh; /* Scale perfectly with the device screen */
+        }
+
+        /* Layout sizing limits for safety */
+        .gif-tsunami {
+            width: 650px;
+            filter: drop-shadow(0 0 35px rgba(52, 152, 219, 0.9));
+        }
+
+        .gif-treasure {
+            width: 500px;
+            filter: drop-shadow(0 0 45px rgba(255, 215, 0, 1));
+        }
+
+        .gif-volcano {
+            width: 600px;
+            filter: drop-shadow(0 0 40px rgba(231, 76, 60, 0.9));
+        }
+
+        .gif-safe {
+            width: 480px;
+            filter: drop-shadow(0 0 30px rgba(46, 204, 113, 0.8));
+        }
+
+        /* Reward Banner Text - Large scale fit */
+        .result-banner {
+            margin-top: 20px;
+            font-size: 4rem; /* Prominent classroom readability */
+            font-weight: 900;
+            padding: 12px 50px;
+            border-radius: 16px;
+            text-shadow: 4px 4px 8px rgba(0,0,0,0.9);
+            border: 5px solid #fff;
+            box-shadow: 0 12px 25px rgba(0,0,0,0.6);
+            text-align: center;
+            opacity: 0;
+            white-space: nowrap;
+        }
+
+        .result-graphic-container.show .result-banner {
+            animation: textFadeIn 0.4s ease-out 1.2s forwards;
+        }
+
+        @keyframes textFadeIn {
+            to { opacity: 1; }
+        }
+
+        /* Color configurations */
+        .banner-tsunami {
+            background-color: #2980b9;
+            color: #ffffff;
+        }
+
+        .banner-treasure {
+            background: linear-gradient(135deg, #f1c40f, #f39c12);
+            color: #ffffff;
+            animation: sparklePulse 1s infinite alternate;
+        }
+
+        @keyframes sparklePulse {
+            0% { transform: scale(1); box-shadow: 0 0 15px rgba(255, 215, 0, 0.7); }
+            100% { transform: scale(1.03); box-shadow: 0 0 30px rgba(255, 215, 0, 1); }
+        }
+
+        .banner-volcano {
+            background-color: #c0392b;
+            color: #ffffff;
+        }
+
+        .banner-safe {
+            background-color: #27ae60;
+            color: #ffffff;
+        }
+
+        /* Timer notice badge */
+        .countdown-indicator {
+            position: absolute;
+            bottom: 30px;
+            color: rgba(255,255,255,0.7);
+            font-size: 1.3rem;
+            font-weight: bold;
+            background: rgba(0,0,0,0.6);
+            padding: 6px 20px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* Responsive UI refinements */
+        @media (max-width: 1200px) {
+            .game-title {
+                font-size: 3.8rem;
+            }
+            .sentence-display {
+                font-size: 2.8rem;
+            }
+            .island-row {
+                height: 120px;
+            }
+            .island-img-wrapper {
+                width: 100px;
+                height: 80px;
+                margin-right: 20px;
+            }
+            .how-to-play-card h2 {
+                font-size: 1.8rem;
+            }
+            .rules-list {
+                font-size: 1.15rem;
+            }
+            .result-banner {
+                font-size: 3rem;
+            }
+        }
+
+        @media (max-height: 800px) {
+            .game-title {
+                font-size: 3.2rem;
+            }
+            .btn {
+                padding: 10px 32px;
+                font-size: 1.6rem;
+            }
+            .how-to-play-card {
+                padding: 10px 20px;
+            }
+            .how-to-play-card h2 {
+                font-size: 1.6rem;
+                margin-bottom: 5px;
+            }
+            .rules-list {
+                font-size: 1rem;
+                gap: 8px;
+            }
+            .effect-gif-preview {
+                width: 45px;
+                height: 45px;
+            }
+            .honest-banner {
+                font-size: 1.3rem;
+                margin-top: 10px;
+                padding: 6px;
+            }
+            .sentence-display {
+                font-size: 2.2rem;
+            }
+            .island-row {
+                height: 110px;
+                padding: 5px 25px;
+            }
+            .island-img-wrapper {
+                width: 90px;
+                height: 80px;
+                margin-right: 20px;
+            }
+            .result-banner {
+                font-size: 2.6rem;
+                margin-top: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container" id="game-container" style="background-image: url('home_pg.gif');">
+        
+        <!-- Header HUD -->
+        <div class="top-bar">
+            <!-- Set Counter (only visible during actual gameplay) -->
+            <div id="set-counter-element" class="set-counter" style="display: none;">Set 1</div>
+            <div></div> <!-- Spacer -->
+            
+            <!-- Fullscreen Button -->
+            <button class="fullscreen-btn" id="fullscreen-toggle" title="Toggle Fullscreen">
+                <svg viewBox="0 0 24 24" id="fs-icon">
+                    <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 1. MAIN MENU SCREEN -->
+        <div id="menu-screen" class="screen active">
+            <div class="title-container">
+                <h1 class="game-title">Safe Island</h1>
+            </div>
+
+            <div class="how-to-play-card">
+                <h2>How to Play</h2>
+                <div class="instruction-grid">
+                    <div>
+                        <ul class="rules-list">
+                            <li>Choose ONE island sentence from the screen.</li>
+                            <li>Write the sentence completely and correctly on your whiteboard or paper.</li>
+                            <li>Wait for your teacher to reveal the chosen island's fate!</li>
+                            <li>Your score updates based on the secret event.</li>
+                        </ul>
+                        <div class="honest-banner">⭐ Be honest & keep your own score!</div>
+                    </div>
+                    <div>
+                        <div class="point-effects">
+                            <div class="point-effects-title">Island Event Effects</div>
+                            <div class="effects-grid">
+                                <!-- Safe Camp -->
+                                <div class="effect-card">
+                                    <img src="safe.gif" class="effect-gif-preview" alt="Safe Camp Gif" onerror="this.src='https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/26fa.png'">
+                                    <div class="effect-card-title">⛺ Safe Camp</div>
+                                    <div class="effect-card-desc">Gain +1, +2, or +3</div>
+                                </div>
+                                <!-- Tsunami -->
+                                <div class="effect-card">
+                                    <img src="tsunami.gif" class="effect-gif-preview" alt="Tsunami Gif" onerror="this.src='https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f30a.png'">
+                                    <div class="effect-card-title">🌊 Tsunami</div>
+                                    <div class="effect-card-desc">Lose -1, -2, or -3</div>
+                                </div>
+                                <!-- Treasure -->
+                                <div class="effect-card">
+                                    <img src="treasure.gif" class="effect-gif-preview" alt="Treasure Gif" onerror="this.src='https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f48e.png'">
+                                    <div class="effect-card-title">💎 Treasure</div>
+                                    <div class="effect-card-desc">Double Score (x2)</div>
+                                </div>
+                                <!-- Volcano -->
+                                <div class="effect-card">
+                                    <img src="volcano.gif" class="effect-gif-preview" alt="Volcano Gif" onerror="this.src='https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f30b.png'">
+                                    <div class="effect-card-title">🌋 Volcano</div>
+                                    <div class="effect-card-desc">Score drops to 0!</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <button class="btn" id="start-game-btn">Start Adventure</button>
+            </div>
+        </div>
+
+        <!-- 2. GAMEPLAY SCREEN (SENTENCE CHOOSING) -->
+        <div id="game-screen" class="screen">
+            <div class="islands-container">
+                
+                <!-- Island Option 1 -->
+                <div class="island-row" id="row-0" data-index="0">
+                    <div class="island-img-wrapper">
+                        <img src="island1.png" alt="Island 1" class="island-img" id="img-0" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <span style="display:none; font-size: 5rem;">🏝️</span>
+                    </div>
+                    <div class="sentence-display" id="sentence-1">The laptop is on the table.</div>
+                    
+                    <!-- Persistent points badge displayed directly next to the sentence -->
+                    <div class="mini-outcome-badge" id="badge-0">
+                        <img src="" class="mini-outcome-gif" id="badge-gif-0">
+                        <span id="badge-text-0">SAFE +3</span>
+                    </div>
+                </div>
+
+                <!-- Island Option 2 -->
+                <div class="island-row" id="row-1" data-index="1">
+                    <div class="island-img-wrapper">
+                        <img src="island2.png" alt="Island 2" class="island-img" id="img-1" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <span style="display:none; font-size: 5rem;">🏝️</span>
+                    </div>
+                    <div class="sentence-display" id="sentence-2">The mouse is under the desk.</div>
+                    
+                    <!-- Persistent points badge displayed directly next to the sentence -->
+                    <div class="mini-outcome-badge" id="badge-1">
+                        <img src="" class="mini-outcome-gif" id="badge-gif-1">
+                        <span id="badge-text-1">SAFE +3</span>
+                    </div>
+                </div>
+
+                <!-- Island Option 3 -->
+                <div class="island-row" id="row-2" data-index="2">
+                    <div class="island-img-wrapper">
+                        <img src="island3.png" alt="Island 3" class="island-img" id="img-2" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <span style="display:none; font-size: 5rem;">🏝️</span>
+                    </div>
+                    <div class="sentence-display" id="sentence-3">The keyboard is by the computer.</div>
+                    
+                    <!-- Persistent points badge displayed directly next to the sentence -->
+                    <div class="mini-outcome-badge" id="badge-2">
+                        <img src="" class="mini-outcome-gif" id="badge-gif-2">
+                        <span id="badge-text-2">SAFE +3</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Manually transition rounds -->
+            <div class="controls-area">
+                <button class="btn next-btn" id="manual-next-btn">Next Set ➔</button>
+            </div>
+        </div>
+
+        <!-- 3. REVEAL SYSTEM SCREEN OVERLAY (Adjusted to auto-dismiss in exactly 5 seconds) -->
+        <div id="reveal-overlay">
+            <div class="reveal-stage">
+                <!-- Enlarge copy of the clicked island image -->
+                <img id="clicked-island-avatar" src="island1.png" alt="Enlarged Island" class="enlarged-island" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                <span style="display:none; font-size: 11rem; position:absolute;" id="fallback-emoji">🏝️</span>
+
+                <!-- Event result overlays inside here -->
+                <div class="result-graphic-container" id="result-graphic-box">
+                    <img id="reveal-gif" src="" alt="Outcome" class="result-gif">
+                    <div id="reveal-banner-txt" class="result-banner">SAFE CAMP +3!</div>
+                </div>
+            </div>
+
+            <div class="countdown-indicator">Closing in 5 seconds...</div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- GAME STATE & CONSTANTS ---
+        let currentSet = 1;
+
+        // Vocabulary components
+        const nouns = ["desktop", "laptop", "screen", "mouse", "keyboard"];
+        const containers = ["bag", "box", "chair", "desk", "table"];
+        const prepositions = ["on", "in", "under", "by"];
+
+        // Keep track of sentences shown in the current round to avoid duplicates
+        let currentRoundSentences = [];
+        let roundOutcomes = [];
+        let autoDismissTimer = null;
+
+        // --- GRAMMAR & LOGIC GENERATOR ---
+        function generateSentence() {
+            let noun = nouns[Math.floor(Math.random() * nouns.length)];
+            let prep = prepositions[Math.floor(Math.random() * prepositions.length)];
+            let container = containers[Math.floor(Math.random() * containers.length)];
+
+            // Filter out illogical preposition-container matches to maintain quality
+            if (container === "chair" && prep === "in") {
+                prep = "on";
+            }
+            if ((container === "table" || container === "desk") && prep === "in") {
+                prep = "on";
+            }
+            if (container === "bag" && prep === "under") {
+                prep = "in";
+            }
+            if (noun === "desktop" && container === "bag" && prep === "in") {
+                prep = "on";
+            }
+
+            let capitalizedNoun = noun.charAt(0).toUpperCase() + noun.slice(1);
+            return `The ${noun} is ${prep} the ${container}.`;
+        }
+
+        function populateRoundSentences() {
+            currentRoundSentences = [];
+            while (currentRoundSentences.length < 3) {
+                let sent = generateSentence();
+                if (!currentRoundSentences.includes(sent)) {
+                    currentRoundSentences.push(sent);
+                }
+            }
+
+            document.getElementById("sentence-1").textContent = currentRoundSentences[0];
+            document.getElementById("sentence-2").textContent = currentRoundSentences[1];
+            document.getElementById("sentence-3").textContent = currentRoundSentences[2];
+        }
+
+        // --- OUTCOME DISTRIBUTION LOGIC ---
+        function calculateOutcomes(setNumber) {
+            // Helper to generate Safe Camps with weighted outputs:
+            // +1 and +2 are very common, +3 is show a couple of times but not frequent
+            const safeCampsPool = [
+                { type: "safe", value: 1, text: "⛺ Safe Camp: +1 Point!", gif: "safe.gif", css: "banner-safe" },
+                { type: "safe", value: 1, text: "⛺ Safe Camp: +1 Point!", gif: "safe.gif", css: "banner-safe" },
+                { type: "safe", value: 2, text: "⛺ Safe Camp: +2 Points!", gif: "safe.gif", css: "banner-safe" },
+                { type: "safe", value: 2, text: "⛺ Safe Camp: +2 Points!", gif: "safe.gif", css: "banner-safe" },
+                { type: "safe", value: 3, text: "⛺ Safe Camp: +3 Points!", gif: "safe.gif", css: "banner-safe" }
+            ];
+
+            const getRandomSafeCamp = () => safeCampsPool[Math.floor(Math.random() * safeCampsPool.length)];
+
+            // Tsunamis can give -1, -2, or -3 points
+            const tsunamisPool = [
+                { type: "tsunami", value: -1, text: "🌊 Tsunami: -1 Point!", gif: "tsunami.gif", css: "banner-tsunami" },
+                { type: "tsunami", value: -2, text: "🌊 Tsunami: -2 Points!", gif: "tsunami.gif", css: "banner-tsunami" },
+                { type: "tsunami", value: -3, text: "🌊 Tsunami: -3 Points!", gif: "tsunami.gif", css: "banner-tsunami" }
+            ];
+
+            const getRandomTsunami = () => tsunamisPool[Math.floor(Math.random() * tsunamisPool.length)];
+
+            // Treasure and Volcano
+            const treasure = { type: "treasure", value: "x2", text: "💎 Treasure: Double Points!", gif: "treasure.gif", css: "banner-treasure" };
+            const volcano = { type: "volcano", value: 0, text: "🌋 Volcano: Score Resets to 0!", gif: "volcano.gif", css: "banner-volcano" };
+
+            // RULES: The first 3 sentence sets should ONLY contain Safe Camps with different points (+1, +2, +3)
+            if (setNumber <= 3) {
+                const uniqueSafes = [
+                    { type: "safe", value: 1, text: "⛺ Safe Camp: +1 Point!", gif: "safe.gif", css: "banner-safe" },
+                    { type: "safe", value: 2, text: "⛺ Safe Camp: +2 Points!", gif: "safe.gif", css: "banner-safe" },
+                    { type: "safe", value: 3, text: "⛺ Safe Camp: +3 Points!", gif: "safe.gif", css: "banner-safe" }
+                ];
+                // Shuffle so they assign randomly to the three islands
+                return uniqueSafes.sort(() => Math.random() - 0.5);
+            }
+
+            // From Set 4 onwards: Sometimes put the SAME points/events in the SAME set! (approx 20% chance)
+            // Example: all islands are +1 point, or all islands are -3 points.
+            if (Math.random() < 0.20) {
+                const uniformityRoll = Math.random();
+                let themeOutcome;
+
+                if (uniformityRoll < 0.45) {
+                    // All Safe +1 or +2
+                    const value = Math.random() < 0.5 ? 1 : 2;
+                    themeOutcome = { type: "safe", value: value, text: `⛺ Safe Camp: +${value} Point${value > 1 ? 's' : ''}!`, gif: "safe.gif", css: "banner-safe" };
+                } else if (uniformityRoll < 0.85) {
+                    // All Tsunami (-1, -2, or -3)
+                    themeOutcome = getRandomTsunami();
+                } else {
+                    // All Safe +3
+                    themeOutcome = { type: "safe", value: 3, text: "⛺ Safe Camp: +3 Points!", gif: "safe.gif", css: "banner-safe" };
+                }
+
+                // Return a uniform array of three copies of the same outcome
+                return [ { ...themeOutcome }, { ...themeOutcome }, { ...themeOutcome } ];
+            }
+
+            // Standard procedural calculation (Mixed/different outcomes per island)
+            const outcomes = [];
+            for (let i = 0; i < 3; i++) {
+                let roll = Math.random() * 100;
+
+                if (setNumber >= 10) {
+                    // Volcano extremely rare (4%), Treasure rare (10%), Tsunami medium (35%), Safe Camp (51%)
+                    if (roll < 4) {
+                        outcomes.push(volcano);
+                    } else if (roll < 14) {
+                        outcomes.push(treasure);
+                    } else if (roll < 49) {
+                        outcomes.push(getRandomTsunami());
+                    } else {
+                        outcomes.push(getRandomSafeCamp());
+                    }
+                } else if (setNumber >= 7) {
+                    // Treasure rare (10%), Tsunami medium (30%), Safe Camp (60%)
+                    if (roll < 10) {
+                        outcomes.push(treasure);
+                    } else if (roll < 40) {
+                        outcomes.push(getRandomTsunami());
+                    } else {
+                        outcomes.push(getRandomSafeCamp());
+                    }
+                } else {
+                    // Sets 4-6: Tsunamis (30% chance), Safe Camps (70% chance)
+                    if (roll < 30) {
+                        outcomes.push(getRandomTsunami());
+                    } else {
+                        outcomes.push(getRandomSafeCamp());
+                    }
+                }
+            }
+
+            // Keep extreme outcomes balanced (no triple volcano/treasure in standard mixed sets)
+            let volcanoCount = outcomes.filter(o => o.type === "volcano").length;
+            if (volcanoCount > 1) {
+                outcomes[0] = getRandomSafeCamp();
+            }
+            let treasureCount = outcomes.filter(o => o.type === "treasure").length;
+            if (treasureCount > 1) {
+                outcomes[1] = getRandomTsunami();
+            }
+
+            return outcomes;
+        }
+
+        // --- INTERACTION FLOW ---
+        const gameContainer = document.getElementById("game-container");
+        const menuScreen = document.getElementById("menu-screen");
+        const gameScreen = document.getElementById("game-screen");
+        const setCounter = document.getElementById("set-counter-element");
+        const startBtn = document.getElementById("start-game-btn");
+        const manualNextBtn = document.getElementById("manual-next-btn");
+
+        const revealOverlay = document.getElementById("reveal-overlay");
+        const clickedIslandAvatar = document.getElementById("clicked-island-avatar");
+        const resultGraphicBox = document.getElementById("result-graphic-box");
+        const revealGif = document.getElementById("reveal-gif");
+        const revealBannerTxt = document.getElementById("reveal-banner-txt");
+
+        // Start Game
+        startBtn.addEventListener("click", () => {
+            menuScreen.classList.remove("active");
+            gameScreen.classList.add("active");
+            setCounter.style.display = "block";
+            gameContainer.style.backgroundImage = "url('sentence.gif')";
+            
+            currentSet = 1;
+            startRound();
+        });
+
+        function startRound() {
+            setCounter.textContent = `Set ${currentSet}`;
+            populateRoundSentences();
+            roundOutcomes = calculateOutcomes(currentSet);
+            
+            // Restore everything to unclicked, initial state
+            const rows = document.querySelectorAll(".island-row");
+            rows.forEach((row, index) => {
+                row.classList.remove("revealed-row");
+                row.style.pointerEvents = "auto";
+                row.style.opacity = "1";
+
+                // Re-enable and reset island graphic visibility
+                const img = document.getElementById(`img-${index}`);
+                if (img) {
+                    img.style.display = "block";
+                    img.src = `island${index + 1}.png`;
+                }
+
+                // Hide the outcome badge completely until clicked
+                const badge = document.getElementById(`badge-${index}`);
+                if (badge) {
+                    badge.style.display = "none";
+                }
+            });
+        }
+
+        // Handle island choice / reveal sequence
+        const islandRows = document.querySelectorAll(".island-row");
+        islandRows.forEach(row => {
+            row.addEventListener("click", function() {
+                // If it was already revealed in this round, ignore extra clicks
+                if (this.classList.contains("revealed-row")) return;
+
+                const index = parseInt(this.getAttribute("data-index"));
+                const outcome = roundOutcomes[index];
+                
+                triggerReveal(index, outcome);
+            });
+        });
+
+        function triggerReveal(islandIndex, outcome) {
+            // Pick corresponding island image
+            const islandImageSrc = `island${islandIndex + 1}.png`;
+            clickedIslandAvatar.src = islandImageSrc;
+
+            // Clear any active dismiss timer
+            if (autoDismissTimer) {
+                clearTimeout(autoDismissTimer);
+            }
+
+            // Reset outcome graphics
+            resultGraphicBox.classList.remove("show");
+            revealGif.className = "result-gif";
+
+            // Add massive sizing scale class rules
+            if (outcome.type === "tsunami") {
+                revealGif.classList.add("gif-tsunami");
+            } else if (outcome.type === "treasure") {
+                revealGif.classList.add("gif-treasure");
+            } else if (outcome.type === "volcano") {
+                revealGif.classList.add("gif-volcano");
+            } else {
+                revealGif.classList.add("gif-safe");
+            }
+
+            // Re-trigger animated GIFs cleanly with cache buster
+            revealGif.src = `${outcome.gif}?t=${new Date().getTime()}`;
+
+            // Configure big result title banners
+            revealBannerTxt.textContent = outcome.text;
+            revealBannerTxt.className = "result-banner " + outcome.css;
+
+            // Trigger overlay fade-in
+            revealOverlay.classList.add("active");
+            
+            // Pop the graphic results slightly after zoom starts
+            setTimeout(() => {
+                resultGraphicBox.classList.add("show");
+            }, 50);
+
+            // AUTO-DISMISS in exactly 5 seconds
+            autoDismissTimer = setTimeout(() => {
+                dismissReveal(islandIndex, outcome);
+            }, 5000);
+        }
+
+        function dismissReveal(islandIndex, outcome) {
+            revealOverlay.classList.remove("active");
+
+            // Mark this specific island row as "revealed" on the gameplay list
+            const row = document.getElementById(`row-${islandIndex}`);
+            if (row) {
+                row.classList.add("revealed-row");
+                row.style.pointerEvents = "none"; // Disable clicking this one again
+
+                // Set outcome details into the mini-badge visible on the row
+                const badge = document.getElementById(`badge-${islandIndex}`);
+                const badgeGif = document.getElementById(`badge-gif-${islandIndex}`);
+                const badgeTxt = document.getElementById(`badge-text-${islandIndex}`);
+
+                if (badge && badgeGif && badgeTxt) {
+                    badgeGif.src = outcome.gif;
+                    
+                    // Display the short outcome value cleanly
+                    let pointsLabel = "";
+                    if (outcome.type === "safe") {
+                        pointsLabel = `+${outcome.value} Point${outcome.value > 1 ? 's' : ''}`;
+                    } else if (outcome.type === "tsunami") {
+                        pointsLabel = `${outcome.value} Point${Math.abs(outcome.value) > 1 ? 's' : ''}`;
+                    } else if (outcome.type === "treasure") {
+                        pointsLabel = "Double (x2)";
+                    } else if (outcome.type === "volcano") {
+                        pointsLabel = "Score = 0";
+                    }
+                    
+                    badgeTxt.textContent = pointsLabel;
+                    
+                    // Match theme borders
+                    if (outcome.type === "safe") badge.style.borderColor = "#2ecc71";
+                    else if (outcome.type === "tsunami") badge.style.borderColor = "#3498db";
+                    else if (outcome.type === "treasure") badge.style.borderColor = "#f1c40f";
+                    else if (outcome.type === "volcano") badge.style.borderColor = "#e74c3c";
+
+                    badge.style.display = "flex";
+                }
+            }
+        }
+
+        // Allow teachers to speed up dismiss by clicking anywhere on the overlay screen
+        revealOverlay.addEventListener("click", () => {
+            if (autoDismissTimer) {
+                clearTimeout(autoDismissTimer);
+            }
+            // Dismiss manually for whichever island index was currently being processed
+            const activeIslandSrc = clickedIslandAvatar.src;
+            let index = 0;
+            if (activeIslandSrc.includes("island2")) index = 1;
+            else if (activeIslandSrc.includes("island3")) index = 2;
+
+            dismissReveal(index, roundOutcomes[index]);
+        });
+
+        // Manual Next Button - moves manually to the next round set
+        manualNextBtn.addEventListener("click", () => {
+            currentSet++;
+            startRound();
+        });
+
+        // --- FULLSCREEN CONTROLS ---
+        const fsButton = document.getElementById("fullscreen-toggle");
+        fsButton.addEventListener("click", toggleFullScreen);
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Error attempting to enable fullscreen mode: ${err.message}`);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+    </script>
+</body>
+</html>
